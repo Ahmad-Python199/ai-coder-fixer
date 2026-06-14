@@ -1,0 +1,6 @@
+{
+  "name": "AI Code Fixer",
+  "description": "The intelligent workbench for high-performance engineering. Analyze, troubleshoot, and optimize code of various languages using Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

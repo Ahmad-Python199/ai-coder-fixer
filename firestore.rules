@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global defensive catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Core reusable helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation helper for User Profile entity
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'createdAt'])
+        && data.keys().size() == 4
+        && data.uid is string && data.uid.size() <= 128
+        && data.uid.size() > 0
+        && data.fullName is string && data.fullName.size() <= 256
+        && data.fullName.size() > 0
+        && data.email is string && data.email.size() <= 256
+        && data.email.size() > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation helper for Code Fix History Record entity
+    function isValidHistory(data) {
+      return data.keys().hasAll(['id', 'userId', 'originalCode', 'fixedCode', 'summary', 'language', 'createdAt'])
+        && (data.keys().size() == 7 || (data.keys().size() == 8 && data.keys().hasAll(['explanation'])))
+        && data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.originalCode is string && data.originalCode.size() <= 100000
+        && data.fixedCode is string && data.fixedCode.size() <= 100000
+        && data.summary is list
+        && data.summary.size() <= 50
+        && data.language is string && data.language.size() <= 50
+        && data.createdAt is timestamp
+        && data.get('explanation', '') is string
+        && data.get('explanation', '').size() <= 100000;
+    }
+
+    // Firestore Path rules
+    match /users/{userId} {
+      // Direct access allowed only to owners
+      allow get: if isOwner(userId);
+      
+      // Profiles can be initialized only during signup
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+        
+      // Only non-immutable can change
+      allow update: if isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+
+      // Sub-collection matches representing history for absolute PII Isolation
+      match /history/{historyId} {
+        // Safe list filtering enforced at security boundary
+        allow list, get: if isOwner(userId);
+        
+        allow create: if isOwner(userId)
+          && isValidId(historyId)
+          && isValidHistory(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time;
+
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

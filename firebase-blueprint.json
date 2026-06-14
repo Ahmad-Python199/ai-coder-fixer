@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Developer profile and settings for AI Code Fixer",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique Firebase Auth identifier of the user"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The developer's full name"
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the developer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when account was initialized"
+        }
+      },
+      "required": ["uid", "fullName", "email", "createdAt"]
+    },
+    "CodeFixHistory": {
+      "title": "Code Fix History",
+      "description": "Historic ledger of code analyzed and optimized by Gemini",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique record identifier"
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID of the developer who requested the fix"
+        },
+        "originalCode": {
+          "type": "string",
+          "description": "Input source code provided by user"
+        },
+        "fixedCode": {
+          "type": "string",
+          "description": "Syntax-optimized or bug-free corrected code returned by Gemini"
+        },
+        "summary": {
+          "type": "array",
+          "description": "List of key corrections, improvements and edge case fixes as strings"
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language of the input code"
+        },
+        "explanation": {
+          "type": "string",
+          "description": "Detailed explanation of security vulnerabilities and logical corrections in Markdown"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when code was processed by the AI engine"
+        }
+      },
+      "required": ["id", "userId", "originalCode", "fixedCode", "summary", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Developer profiles"
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": "CodeFixHistory",
+      "description": "Subcollection ledger of code fixes processed by each developer"
+    }
+  }
+}
